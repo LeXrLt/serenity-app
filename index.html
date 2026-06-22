@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Serenity 供应链图谱</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <section class="brand-block" aria-label="页面标题">
+          <h1><span>SERENITY</span> 供应链图谱</h1>
+          <p id="subtitle">@aleabitoreddit 帖子归档 · 产业链上下游抽取 · 研究工具，非投资建议</p>
+          <div class="metric-row" id="metricRow"></div>
+        </section>
+        <section class="toolbar" aria-label="图谱工具">
+          <button class="icon-button" id="fitView" type="button" title="适应窗口">适应窗口</button>
+        </section>
+      </header>
+
+      <section class="map-wrap">
+        <aside class="axis-labels" aria-hidden="true">
+          <span>上游</span>
+          <span>外延 / 设备</span>
+          <span>激光 / CPO</span>
+          <span>需求 / 云</span>
+        </aside>
+        <div class="map-scroll" id="mapScroll">
+          <svg id="graph" viewBox="0 0 1080 980" role="img" aria-label="Serenity 供应链上下游关系图"></svg>
+        </div>
+        <section class="legend-panel" aria-label="图例">
+          <div><span class="line-sample line-s"></span>S · Serenity 未验证/论点边</div>
+          <div><span class="line-sample line-sv"></span>SV · Serenity + 已证实/高信号</div>
+          <div><span class="line-sample line-i"></span>I+ · 产业补全/共现推断</div>
+          <div><span class="line-sample line-c"></span>C △ · 校准/风险/反例</div>
+        </section>
+        <section class="detail-panel" id="detailPanel" aria-label="节点与证据详情">
+          <div class="detail-empty">
+            <strong>点选节点或连线</strong>
+            <span>查看推文证据、共现次数和上下游解释。</span>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="./graph-data.js"></script>
+    <script src="./app.js"></script>
+  </body>
+</html>
