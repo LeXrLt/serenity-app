@@ -219,8 +219,6 @@ h1 span {
 
 .line-s { border-color: var(--gold); border-top-style: dashed; }
 .line-sv { border-color: var(--green); }
-.line-i { border-color: var(--blue); border-top-style: dotted; }
-.line-c { border-color: var(--purple); }
 
 .detail-panel {
   right: 18px;
@@ -228,7 +226,37 @@ h1 span {
   width: min(390px, calc(100vw - 72px));
   max-height: min(520px, calc(100vh - 160px));
   overflow: auto;
-  padding: 16px;
+  padding: 16px 46px 16px 16px;
+}
+
+.detail-panel.hidden {
+  display: none;
+}
+
+.detail-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid #d9ddd9;
+  background: #fffdfa;
+  color: #536066;
+  cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.detail-close:hover {
+  border-color: #9aa7a4;
+  color: #1e2528;
+}
+
+.detail-close:focus-visible {
+  outline: 2px solid #2d7f68;
+  outline-offset: 2px;
 }
 
 .detail-empty {
@@ -336,16 +364,6 @@ h1 span {
 
 .edge.kind-SV {
   stroke: var(--green);
-}
-
-.edge.kind-I\\+ {
-  stroke: var(--blue);
-  stroke-dasharray: 1 5;
-  stroke-linecap: round;
-}
-
-.edge.kind-C {
-  stroke: var(--purple);
 }
 
 .edge.dimmed {

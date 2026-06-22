@@ -16,6 +16,7 @@ let active = null;
 
 const groupById = new Map(data.groups.map((group) => [group.id, group]));
 const nodeById = new Map(data.nodes.map((node) => [node.id, node]));
+const visibleEdges = data.edges.filter((edge) => edge.kind === "S" || edge.kind === "SV");
 
 function createSvg(tag, attrs = {}, children = []) {
   const element = document.createElementNS(SVG_NS, tag);
@@ -93,10 +94,9 @@ function renderMetrics() {
   subtitle.textContent = `@${data.meta.account} 帖子归档 · ${oldest} 至 ${newest} · 产业链上下游抽取 · 研究工具，非投资建议`;
   const metrics = [
     ["节点", data.stats.nodeCount],
-    ["边", data.stats.edgeCount],
-    ["已验证/高信号", data.stats.verifiedEdges, "blue"],
-    ["推断补全", data.stats.inferredEdges],
-    ["校准", data.stats.challengeEdges, "red"],
+    ["显示边", visibleEdges.length],
+    ["已验证/高信号", visibleEdges.filter((edge) => edge.kind === "SV").length, "blue"],
+    ["Serenity 论点", visibleEdges.filter((edge) => edge.kind === "S").length],
     ["推文", data.meta.tweetCount]
   ];
   metricRow.innerHTML = metrics.map(([label, value, tone]) => (
@@ -147,7 +147,7 @@ function renderGraph() {
   const edgesLayer = createSvg("g", { id: "edgesLayer" });
   const nodesLayer = createSvg("g", { id: "nodesLayer" });
 
-  data.edges.forEach((edge, index) => {
+  visibleEdges.forEach((edge, index) => {
     const path = edgePath(edge);
     const edgeElement = createSvg("path", {
       class: `edge kind-${edge.kind}`,
@@ -248,7 +248,7 @@ function renderGraph() {
 
 function connectedNodeIds(nodeId) {
   const ids = new Set([nodeId]);
-  for (const edge of data.edges) {
+  for (const edge of visibleEdges) {
     if (edge.source === nodeId) ids.add(edge.target);
     if (edge.target === nodeId) ids.add(edge.source);
   }
@@ -276,7 +276,7 @@ function updateFocusClasses(temporary = null) {
       element.classList.toggle("focused", id === focus.id);
       element.classList.toggle("dimmed", !connected.has(id));
     });
-    data.edges.forEach((edge, index) => {
+    visibleEdges.forEach((edge, index) => {
       const element = svg.querySelector(`.edge[data-id="edge-${index}"]`);
       if (!element) return;
       const related = edge.source === focus.id || edge.target === focus.id;
@@ -313,21 +313,21 @@ function hoverEdge(edge, index, on) {
 
 function selectNode(node) {
   active = { type: "node", id: node.id };
+  showDetailPanel();
   updateFocusClasses();
   renderNodeDetail(node);
 }
 
 function selectEdge(edge, index) {
   active = { type: "edge", edge, index };
+  showDetailPanel();
   updateFocusClasses();
   renderEdgeDetail(edge);
 }
 
 function relationLabel(edge) {
   if (edge.kind === "SV") return "SV · Serenity + 已证实/高信号";
-  if (edge.kind === "S") return "S · Serenity 论点/未完全验证";
-  if (edge.kind === "I+") return "I+ · 产业补全/共现推断";
-  return "C △ · 校准/风险/反例";
+  return "S · Serenity 论点/未完全验证";
 }
 
 function renderEvidence(items) {
@@ -343,7 +343,7 @@ function renderEvidence(items) {
 
 function renderNodeDetail(node) {
   const group = groupById.get(node.group);
-  const edges = data.edges
+  const edges = visibleEdges
     .filter((edge) => edge.source === node.id || edge.target === node.id)
     .sort((a, b) => b.strength - a.strength);
   const upstream = edges.filter((edge) => edge.target === node.id);
@@ -352,10 +352,11 @@ function renderNodeDetail(node) {
   const rows = edges.slice(0, 9).map((edge) => {
     const peer = nodeById.get(edge.source === node.id ? edge.target : edge.source);
     const direction = edge.source === node.id ? "→" : "←";
-    return `<button class="relation-row" data-edge="${data.edges.indexOf(edge)}">${direction} ${escapeHtml(peer.label)} <span>${escapeHtml(edge.kind)} · ${edge.coMentions}共现</span></button>`;
+    return `<button class="relation-row" data-edge="${visibleEdges.indexOf(edge)}">${direction} ${escapeHtml(peer.label)} <span>${escapeHtml(edge.kind)} · ${edge.coMentions}共现</span></button>`;
   }).join("");
 
   detailPanel.innerHTML = `
+    ${detailCloseButton()}
     <div class="detail-kicker">${escapeHtml(group.label)} · ${escapeHtml(node.type)}</div>
     <h2 class="detail-title">${escapeHtml(node.label)}</h2>
     <div class="detail-meta">
@@ -369,10 +370,11 @@ function renderNodeDetail(node) {
     ${renderEvidence(examples)}
   `;
 
+  bindDetailClose();
   detailPanel.querySelectorAll(".relation-row").forEach((button) => {
     button.addEventListener("click", () => {
       const index = Number(button.getAttribute("data-edge"));
-      selectEdge(data.edges[index], index);
+      selectEdge(visibleEdges[index], index);
     });
   });
 }
@@ -381,6 +383,7 @@ function renderEdgeDetail(edge) {
   const source = nodeById.get(edge.source);
   const target = nodeById.get(edge.target);
   detailPanel.innerHTML = `
+    ${detailCloseButton()}
     <div class="detail-kicker">${relationLabel(edge)}</div>
     <h2 class="detail-title">${escapeHtml(source.label)} → ${escapeHtml(target.label)}</h2>
     <div class="detail-meta">
@@ -391,15 +394,33 @@ function renderEdgeDetail(edge) {
     <p class="detail-copy">${escapeHtml(edge.label)}</p>
     ${renderEvidence(edge.evidence)}
   `;
+  bindDetailClose();
 }
 
 function renderEmptyDetail() {
+  showDetailPanel();
   detailPanel.innerHTML = `
+    ${detailCloseButton()}
     <div class="detail-empty">
       <strong>点选节点或连线</strong>
       <span>查看推文证据、共现次数和上下游解释。</span>
     </div>
   `;
+  bindDetailClose();
+}
+
+function detailCloseButton() {
+  return `<button class="detail-close" type="button" aria-label="关闭详情面板" title="关闭">×</button>`;
+}
+
+function bindDetailClose() {
+  detailPanel.querySelector(".detail-close")?.addEventListener("click", () => {
+    detailPanel.classList.add("hidden");
+  });
+}
+
+function showDetailPanel() {
+  detailPanel.classList.remove("hidden");
 }
 
 function installControls() {
